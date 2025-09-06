@@ -3,31 +3,61 @@
 use avian2d::{math::*, prelude::*};
 use bevy::{app::App, prelude::*};
 
-use crate::prelude::random_number;
+use crate::prelude::*;
 
-// Lesson 1: Hello Bevy - Your first systems
-
-#[derive(Resource)]
-struct FrameCount(u32);
+// Lesson 2: Entity Component System basics
 
 pub(crate) fn plugin(app: &mut App) {
-    app.insert_resource(FrameCount(0))
-       .add_systems(Startup, hello_bevy_system)
-       .add_systems(Update, frame_counter_system);
+    app.add_systems(Startup, (hello_bevy_system, spawn_player))
+       .add_systems(Update, movement_system);
 }
 
 fn hello_bevy_system() {
-    println!("🎮 Hello from Bevy!");
-    println!("🚀 Your game development journey begins now!");
-    info!("This message uses Bevy's logging system");
-    info!("You're running Lesson 1 - Hello Bevy!");
+    println!("🎮 Lesson 2: Entity Component System!");
+    info!("Learning about entities, components, and spawning");
 }
 
-fn frame_counter_system(mut frame_count: ResMut<FrameCount>) {
-    frame_count.0 += 1;
+fn spawn_player(mut commands: Commands, asset_server: Res<AssetServer>) {
+    // Spawn the player entity with multiple components
+    commands.spawn((
+        // Custom components
+        Player,
+        Health::new(100.0),
+        Velocity(Vec2::new(50.0, 25.0)), // Give it some velocity to see movement
+        
+        // Bevy's built-in components for rendering
+        Sprite {
+            image: asset_server.load("textures/bevy.png"),
+            ..default()
+        },
+        Transform::from_xyz(0.0, 0.0, 1.0),
+    ));
     
-    // Only print every 60 frames (roughly once per second at 60 FPS)
-    if frame_count.0 % 60 == 0 {
-        info!("Frame: {} - Systems are running every frame!", frame_count.0);
+    // Spawn some moving entities without the Player component
+    for i in 0..3 {
+        commands.spawn((
+            Velocity(Vec2::new(-30.0, i as f32 * 20.0 - 20.0)),
+            Health::new(50.0),
+            Sprite {
+                image: asset_server.load("textures/bevy.png"),
+                color: Color::srgb(0.8, 0.3, 0.3), // Tint them red
+                ..default()
+            },
+            Transform::from_xyz(300.0, i as f32 * 100.0 - 100.0, 0.0),
+        ));
+    }
+    
+    info!("Player and entities spawned! Watch them move!");
+}
+
+fn movement_system(
+    time: Res<Time>,
+    mut query: Query<(&mut Transform, &Velocity)>,
+) {
+    for (mut transform, velocity) in &mut query {
+        // Move entities based on their velocity
+        // Using delta time for frame-rate independent movement
+        transform.translation.x += velocity.0.x * time.delta_secs();
+        transform.translation.y += velocity.0.y * time.delta_secs();
     }
 }
