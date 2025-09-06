@@ -36,6 +36,7 @@ impl Plugin for AppPlugin {
             plugins::fonts::plugin,
             plugins::camera::plugin,
             plugins::input::plugin,
+            plugins::tilemap::plugin,
             plugins::game::plugin,
         ));
 
